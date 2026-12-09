@@ -59,7 +59,8 @@ jobs:
       with:
         swap-size-mb: 1024
         temp-reserve-mb: 100
-        root-reserve-mb: 1024
+        # APT uses the root filesystem; 1 GiB is insufficient for OpenWrt dependencies.
+        root-reserve-mb: 8192
 
     - name: 将github存储库签出到运行器
       uses: actions/checkout@v7
