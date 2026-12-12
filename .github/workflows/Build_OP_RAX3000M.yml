@@ -23,7 +23,7 @@ on:
            
 env:
   REPO_URL: https://github.com/openwrt/openwrt
-  REPO_BRANCH: v24.10.8
+  REPO_BRANCH: v25.12.6
 jobs:
   build:
     runs-on: ubuntu-24.04
