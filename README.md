@@ -68,7 +68,7 @@
   - 内核下载支持 **3 次指数退避重试** 与 `tar -tzf` 压缩包完整性校验，网络抖动时安全跳过而不中断主固件编译。
 - **⚡ Ubuntu 24.04 深度瘦身与编译加速**
   - 使用专属 [depends-ubuntu-2404](depends-ubuntu-2404) 与 [install-deps-ubuntu-2404.sh](install-deps-ubuntu-2404.sh) 安装现代依赖，剔除已废弃的旧系统包。
-  - 清理 Dotnet / Android SDK / GHC / Docker 等预装套件，保护 Ubuntu 24.04 `ubuntu.sources` deb822 源，并结合 `easimon/maximize-build-space@v10` 提供 **60GB+** 可用磁盘空间。
+  - 清理 Dotnet / Android SDK / GHC / Docker 等预装套件，保护 Ubuntu 24.04 `ubuntu.sources` deb822 源，并为根分区保留 APT 与 OpenWrt 编译所需的可用空间。
 - **🧰 排障友好与自动仓库维护**
   - 无论构建成功或失败，均自动上传 `openwrt-build-logs` 供定位报错；内置 `SSH_ACTION` 支持运行中开启 `tmate` 实时调试 `make menuconfig`。
   - 编译完成后自动清理旧版 Workflow Runs 与历史 Releases（保留最新 3 个）。
