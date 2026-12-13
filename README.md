@@ -3,7 +3,7 @@
 # 🚀 AutoBuild-OpenWrt
 
 **基于 GitHub Actions (`Ubuntu 24.04 LTS`) 全自动编译 OpenWrt / ImmortalWrt 路由器固件**  
-集成最新 **OpenClash (Meta 内核)**、**自动更新版本对比日志**、**磁盘扩容**与 **美化 Release 发布**
+集成最新 **OpenClash (Meta 内核)**、**自动更新版本对比日志**、**Runner 环境清理**与 **美化 Release 发布**
 
 [![GitHub Stars](https://img.shields.io/github/stars/xkgg/AutoBuild-OpenWrt?style=flat-square&logo=github&label=Stars)](https://github.com/xkgg/AutoBuild-OpenWrt/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/xkgg/AutoBuild-OpenWrt?style=flat-square&logo=github&label=Forks)](https://github.com/xkgg/AutoBuild-OpenWrt/network/members)
@@ -12,8 +12,8 @@
 [![CMCC RAX3000M](https://img.shields.io/github/actions/workflow/status/xkgg/AutoBuild-OpenWrt/Build_OP_RAX3000M.yml?branch=master&label=CMCC%20RAX3000M&style=flat-square&logo=githubactions)](https://github.com/xkgg/AutoBuild-OpenWrt/actions/workflows/Build_OP_RAX3000M.yml)
 
 [![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04%20LTS-E95420?style=flat-square&logo=ubuntu&logoColor=white)](https://releases.ubuntu.com/24.04/)
-[![ImmortalWrt](https://img.shields.io/badge/ImmortalWrt-v24.10.7-0078D7?style=flat-square&logo=openwrt&logoColor=white)](https://github.com/immortalwrt/immortalwrt)
-[![OpenWrt](https://img.shields.io/badge/OpenWrt-v24.10.8-00B5E2?style=flat-square&logo=openwrt&logoColor=white)](https://github.com/openwrt/openwrt)
+[![ImmortalWrt](https://img.shields.io/badge/ImmortalWrt-v25.12.2-0078D7?style=flat-square&logo=openwrt&logoColor=white)](https://github.com/immortalwrt/immortalwrt)
+[![OpenWrt](https://img.shields.io/badge/OpenWrt-v25.12.6-00B5E2?style=flat-square&logo=openwrt&logoColor=white)](https://github.com/openwrt/openwrt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](./LICENSE)
 
 [📦 下载最新固件](https://github.com/xkgg/AutoBuild-OpenWrt/releases) · [⚙️ 查看构建记录](https://github.com/xkgg/AutoBuild-OpenWrt/actions) · [🔧 Redmi AX6000 配置](redmi_ac2100.config) · [🔧 RAX3000M 配置](rax3000openwrt.config)
@@ -31,7 +31,7 @@
 | :--- | :--- | :--- |
 | **芯片平台** | `mediatek/filogic` | `mediatek/filogic` |
 | **固件定位** | 自用精简版 | 全功能增强版 |
-| **源码分支** | [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) `v24.10.7` | [OpenWrt](https://github.com/openwrt/openwrt) `v24.10.8` |
+| **源码分支** | [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) `v25.12.2` | [OpenWrt](https://github.com/openwrt/openwrt) `v25.12.6` |
 | **工作流文件** | [Redmi-AX6000.yml](.github/workflows/Redmi-AX6000.yml) | [Build_OP_RAX3000M.yml](.github/workflows/Build_OP_RAX3000M.yml) |
 | **配置文件** | [redmi_ac2100.config](redmi_ac2100.config) | [rax3000openwrt.config](rax3000openwrt.config) |
 | **定制脚本** | [customize.sh](customize.sh) | [rax3000m/customize.sh](rax3000m/customize.sh) |
@@ -68,7 +68,7 @@
   - 内核下载支持 **3 次指数退避重试** 与 `tar -tzf` 压缩包完整性校验，网络抖动时安全跳过而不中断主固件编译。
 - **⚡ Ubuntu 24.04 深度瘦身与编译加速**
   - 使用专属 [depends-ubuntu-2404](depends-ubuntu-2404) 与 [install-deps-ubuntu-2404.sh](install-deps-ubuntu-2404.sh) 安装现代依赖，剔除已废弃的旧系统包。
-  - 清理 Dotnet / Android SDK / GHC / Docker 等预装套件，保护 Ubuntu 24.04 `ubuntu.sources` deb822 源，并为根分区保留 APT 与 OpenWrt 编译所需的可用空间。
+  - 清理 Dotnet / Android SDK / GHC / Docker 等预装套件，保护 Ubuntu 24.04 `ubuntu.sources` deb822 源；RAX3000M 直接使用清理后的根分区编译，避免磁盘合并 Action 在部分 Runner 上误占用根分区空间。
 - **🧰 排障友好与自动仓库维护**
   - 无论构建成功或失败，均自动上传 `openwrt-build-logs` 供定位报错；内置 `SSH_ACTION` 支持运行中开启 `tmate` 实时调试 `make menuconfig`。
   - 编译完成后自动清理旧版 Workflow Runs 与历史 Releases（保留最新 3 个）。
@@ -129,8 +129,8 @@
 ```text
 AutoBuild-OpenWrt/
 ├── .github/workflows/
-│   ├── Redmi-AX6000.yml            # Redmi AX6000 主力自动编译工作流 (ImmortalWrt v24.10.7)
-│   ├── Build_OP_RAX3000M.yml       # CMCC RAX3000M 主力自动编译工作流 (OpenWrt v24.10.8)
+│   ├── Redmi-AX6000.yml            # Redmi AX6000 主力自动编译工作流 (ImmortalWrt v25.12.2)
+│   ├── Build_OP_RAX3000M.yml       # CMCC RAX3000M 主力自动编译工作流 (OpenWrt v25.12.6)
 │   ├── 手动触发调试ssh.yml           # Ubuntu 24.04 独立 tmate SSH 调试工作流
 │   └── Build_OP_*.yml              # R4S / Newifi D2 / RK3568 / x86_64 备用工作流
 ├── patches/
