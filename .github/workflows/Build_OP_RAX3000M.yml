@@ -11,7 +11,8 @@ on:
     inputs:
       frpc_set:
         description: 'FRPC配置'
-        required: true
+        required: false
+        # 手动触发时有默认值，设为true 必填
         default: '默认'
         type: choice
         options:
