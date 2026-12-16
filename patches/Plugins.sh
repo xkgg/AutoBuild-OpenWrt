@@ -161,7 +161,7 @@ fi
 rm -f $GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/frpc.config
 if [ -d "$GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files" ]; then
     cd $GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files
-    cp "$GITHUB_WORKSPACE/patches/frpc.config" "$GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/"
+    cp "$GITHUB_WORKSPACE/patches/${FRPC_CONFIG_FILE:-frpc.config}" "$GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/frpc.config"
     chmod 0755 ./frpc.config
 fi
 

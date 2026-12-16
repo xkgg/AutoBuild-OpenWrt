@@ -103,6 +103,7 @@
 
 | 参数名 | 适用工作流 | 默认值 | 说明 |
 | :--- | :--- | :---: | :--- |
+| `frpc_set` | RAX3000M | `默认` | 选择 FRPC 配置：`默认` 使用 [patches/frpc.config](patches/frpc.config)，`wmk` 使用 [patches/wmk.config](patches/wmk.config) |
 | `SSH_ACTION` | Redmi AX6000 / RAX3000M | `false` | 开启后在依赖与配置就绪阶段启动 `tmate` SSH 会话，支持 `make menuconfig` |
 | `ddnsto_set` | RAX3000M | `false` | 启用后自动将 [rax3000m/ddnsto.config](rax3000m/ddnsto.config) 注入固件 |
 
@@ -137,6 +138,7 @@ AutoBuild-OpenWrt/
 │   ├── Plugins-ax6000.sh           # Redmi AX6000 插件与 OpenClash Meta 内核处理脚本
 │   ├── Plugins.sh                  # RAX3000M 插件、OpenClash 与预置配置脚本
 │   ├── frpc.config                 # RAX3000M 新版 TOML 格式 frpc 默认 UCI 配置
+│   ├── wmk.config                  # RAX3000M 可选 frpc UCI 配置
 │   ├── frpc.config2                # Redmi AX6000 frpc 默认 UCI 配置
 │   └── upnpd.config-*              # UPnP 默认端口映射配置
 ├── rax3000m/

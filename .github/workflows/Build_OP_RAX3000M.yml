@@ -9,6 +9,16 @@ on:
   repository_dispatch:
   workflow_dispatch:
     inputs:
+      frpc_set:
+        description: 'FRPC配置'
+        required: true
+        default: '默认'
+        type: choice
+        options:
+          - '默认'
+          - 'wmk'
+
+
       SSH_ACTION:
         description: 'SSH远程配置固件'
         required: false
@@ -206,6 +216,8 @@ jobs:
       uses: mxschmitt/action-tmate@v3
       
     - name: 自定义设置类
+      env:
+        FRPC_CONFIG_FILE: ${{ inputs.frpc_set == 'wmk' && 'wmk.config' || 'frpc.config' }}
       run: |
         #删除所有 feed 与本地 package 目录提供的旧版 openclash（含 small 版本），防止与克隆的官方 dev 版冲突
         rm -rf openwrt/package/feeds/*/luci-app-openclash openwrt/package/*/luci-app-openclash
@@ -227,8 +239,6 @@ jobs:
           echo "::error ::未找到 ddnsto files 目录: $DDNSTO_FILES_DIR"
           exit 1
         fi
-        #cp "$GITHUB_WORKSPACE/patches/wmk.config" "$GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/"
-        #mv wmk.config frpc.config
 
     - name: Download package
       working-directory: ./openwrt
