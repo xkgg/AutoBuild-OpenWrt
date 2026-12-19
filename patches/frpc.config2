@@ -14,6 +14,8 @@ config conf 'common'
 	option server_addr opt.a6g.cn
 	option server_port 7000
 	option token admin1234	
+	option login_fail_exit 'false'
+	option loginFailExit = 'false'
 #	List options with name="_" will be directly appended to config file
 #	list _ '# Key-A=Value-A'
 
