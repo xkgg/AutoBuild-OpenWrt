@@ -71,3 +71,17 @@ MAKEFILE_PATH="openwrt/feeds/packages/lang/rust/Makefile"
 [ -f "$MAKEFILE_PATH" ] && sed -i 's|	--set=llvm.download-ci-llvm=true |	--set=llvm.download-ci-llvm=false |g' "$MAKEFILE_PATH"
 
 
+#9. Lucky 默认开机不启动
+LUCKY_UCI="openwrt/package/kenzo/lucky/files/luckyuci"
+if [ ! -f "$LUCKY_UCI" ]; then
+    echo "::error ::未找到 $LUCKY_UCI"
+    exit 1
+fi
+sed -i "s|^\(\s*\)option enabled '1'|\1option enabled '0'|" "$LUCKY_UCI"
+if ! grep -q "option enabled '0'" "$LUCKY_UCI"; then
+    echo "::error ::Lucky enabled 修改失败，请检查上游文件内容"
+    exit 1
+fi
+echo "::notice ::已设置 Lucky 默认开机不启动"
+
+
