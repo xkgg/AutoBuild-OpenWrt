@@ -85,3 +85,22 @@ fi
 echo "::notice ::已设置 Lucky 默认开机不启动"
 
 
+#10. 开机无线自检兜底（mt7981 固件加载晚，netifd 首启竞争失败时自动拉起无线）
+RC_LOCAL="openwrt/package/base-files/files/etc/rc.local"
+if [ ! -f "$RC_LOCAL" ]; then
+    echo "::error ::未找到 $RC_LOCAL"
+    exit 1
+fi
+if ! grep -q 'wifi-boot-guard' "$RC_LOCAL"; then
+    sed -i '/^exit 0/i\
+# wifi-boot-guard: mt7981 firmware loads late; raise radios if boot bring-up failed\
+sleep 10\
+[ -z "$(iwinfo 2>/dev/null)" ] && wifi up' "$RC_LOCAL"
+fi
+if ! grep -q 'wifi-boot-guard' "$RC_LOCAL"; then
+    echo "::error ::rc.local 无线兜底写入失败"
+    exit 1
+fi
+echo "::notice ::已添加开机无线自检兜底"
+
+
