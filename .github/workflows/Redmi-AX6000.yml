@@ -71,7 +71,8 @@ jobs:
         working-directory: ./openwrt
         run: |
           ./scripts/feeds update -a
-          git clone https://github.com/adminchenyu/LAN-Wake.git feeds/packages/LAN-Wake
+          # 直接放入 package/ 目录，构建系统原生扫描，无需依赖 feed 索引
+          git clone --depth 1 https://github.com/adminchenyu/LAN-Wake.git package/lan-wake
           ./scripts/feeds install -a
 
       - name: Configuration Customization - Build_Redmi_AX6000
