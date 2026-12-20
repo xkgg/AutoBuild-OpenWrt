@@ -168,3 +168,20 @@ cp "$GITHUB_WORKSPACE/patches/upnpd.config-ax6000" "$GITHUB_WORKSPACE/openwrt/pa
 mv upnpd.config-ax6000 upnpd.config
 chmod 0755 ./upnpd.config
 
+
+#修复 lan-wake 插件执行权限
+# 上游 postinst 的 chmod 被 IPKG_INSTROOT 守卫跳过（仅设备上 opkg 安装时执行），
+# 编译进镜像时文件保持 644，rpcd 无法执行导致 lan-wake 对象不注册
+LANWAKE_DIR="$GITHUB_WORKSPACE/openwrt/package/lan-wake/root"
+if [ ! -f "$LANWAKE_DIR/usr/libexec/rpcd/lan-wake" ]; then
+    echo "::error ::未找到 $LANWAKE_DIR/usr/libexec/rpcd/lan-wake"
+    exit 1
+fi
+chmod 0755 "$LANWAKE_DIR/usr/libexec/rpcd/lan-wake" \
+           "$LANWAKE_DIR/usr/libexec/lan-wake-update-mac-vendors.sh" \
+           "$LANWAKE_DIR/etc/uci-defaults/90_luci-app-lan-wake"
+for f in usr/libexec/rpcd/lan-wake usr/libexec/lan-wake-update-mac-vendors.sh; do
+    [ -x "$LANWAKE_DIR/$f" ] || { echo "::error ::LAN-Wake 文件权限修改失败: $f"; exit 1; }
+done
+echo "::notice ::已为 LAN-Wake 插件补齐执行权限"
+
