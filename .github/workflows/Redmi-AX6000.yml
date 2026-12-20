@@ -4,9 +4,10 @@ name: Build_Redmi_AX6000
 # Add a button to trigger the workflow
 on: 
   schedule:
+    # 定时编译：UTC 04:00，即北京时间每天 12:00
     - cron: '0 4 * * *'
-  repository_dispatch:
-  workflow_dispatch:
+  repository_dispatch: # API / 外部事件远程触发
+  workflow_dispatch: # Actions 页面手动触发
     inputs:
       SSH_ACTION:
         description: 'SSH connection to Actions'
