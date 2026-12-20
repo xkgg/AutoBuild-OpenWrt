@@ -98,8 +98,10 @@ jobs:
         rm -rf feeds/packages/net/{adguardhome,mosdns,xray*,v2ray*,sing*,smartdns}
         rm -rf feeds/packages/utils/v2dat
         rm -rf feeds/packages/lang/golang
-        # 网络唤醒插件
-        git clone https://github.com/adminchenyu/LAN-Wake.git feeds/packages/LAN-Wake 
+        # 网络唤醒插件：克隆进 package/ 由构建系统直接扫描。
+        # 不能放 feeds/packages：索引在 feeds update 时已生成，之后克隆的新包
+        # 不会被 install -a 识别，defconfig 会静默丢弃对应的 CONFIG_PACKAGE 选项。
+        git clone --depth 1 https://github.com/adminchenyu/LAN-Wake.git package/lan-wake
         git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
 
         # 更新 frps / frpc 到最新版，并同步升级 net/frp/files 及 luci-app-frpc / luci-app-frps (TOML 新版)
