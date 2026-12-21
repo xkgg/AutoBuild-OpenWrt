@@ -34,14 +34,6 @@ jobs:
           sudo chown $USER:$GROUPS /workdir
 
           
-    - name: 合并磁盘 Disks
-      uses: easimon/maximize-build-space@master
-      with:
-          swap-size-mb: 1024
-          temp-reserve-mb: 100
-          # 根分区保留 4 GiB，避免 apt/系统因根分区空间不足而失败
-          root-reserve-mb: 4096
-          
     - name: 将github存储库签出到运行器
       uses: actions/checkout@v4
 
