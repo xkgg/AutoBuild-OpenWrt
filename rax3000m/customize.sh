@@ -121,3 +121,20 @@ done
 echo "::notice ::已为 LAN-Wake 插件补齐执行权限"
 
 
+#12. Lucky 运行时配置文件权限修复
+# procd 拉起的进程不继承 init 脚本的 umask 077，Lucky 创建的配置文件为全局可写 666，
+# luci-app-lucky 的安全校验会拒绝读取（Cannot safely read base configuration）。
+# 将启动命令包一层 umask 077，使运行时创建的文件为 600。
+LUCKY_INIT="openwrt/package/kenzo/lucky/files/lucky.init"
+if [ ! -f "$LUCKY_INIT" ]; then
+    echo "::error ::未找到 $LUCKY_INIT"
+    exit 1
+fi
+sed -i "s|procd_set_param command \"\$PROG\" -cd \"\$config_dir\"|procd_set_param command /bin/sh -c \"umask 077; exec \$PROG -cd '\$config_dir'\"|" "$LUCKY_INIT"
+if ! grep -q 'umask 077; exec' "$LUCKY_INIT"; then
+    echo "::error ::Lucky init umask 修改失败，请检查上游文件内容"
+    exit 1
+fi
+echo "::notice ::已修复 Lucky 运行时配置文件权限（umask 077）"
+
+
