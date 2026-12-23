@@ -66,7 +66,16 @@ jobs:
           ./scripts/feeds update -a
           # 加入 lan-wake 插件（网络唤醒）：直接放入 package/ 目录，构建系统原生扫描，无需依赖 feed 索引
           git clone --depth 1 https://github.com/adminchenyu/LAN-Wake.git package/lan-wake
+          # 升级 Argon 主题到 jerrykuku 最新版 v3.2.3（自带 argon-config 兼容包与中文翻译）
+          git clone --depth 1 --branch v3.2.3 https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
+          # 升级 frp 到最新版 0.72.1（TOML 配置 + 内置 Web 面板）：稀疏克隆 immortalwrt/packages master 的 net/frp
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/immortalwrt/packages.git package/frp-src
+          git -C package/frp-src sparse-checkout set net/frp
+          mv package/frp-src/net/frp package/frp
+          rm -rf package/frp-src
           ./scripts/feeds install -a
+          # 移除 feeds 中的旧版 argon (2.4.7) / frp (0.66.0)，避免与 package/ 下新版同名包冲突
+          rm -rf package/feeds/luci/luci-theme-argon package/feeds/luci/luci-app-argon-config package/feeds/packages/frp
 
       - name: Configuration Customization - Build_Redmi_AX6000
         env:

@@ -153,13 +153,15 @@ else
 fi
 
 
-#更改frpc文件数据
-rm -f $GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/frpc.config
-cd $GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files
-cp "$GITHUB_WORKSPACE/patches/frpc.config2" "$GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/"
-mv frpc.config2 frpc.config
-chmod 0755 ./frpc.config
-cat $GITHUB_WORKSPACE/openwrt/package/feeds/packages/frp/files/frpc.config
+#更改frpc文件数据（frp 0.72.1 已移至 package/frp，由工作流稀疏克隆）
+FRP_FILES="$GITHUB_WORKSPACE/openwrt/package/frp/files"
+if [ ! -d "$FRP_FILES" ]; then
+    echo "::error ::未找到 $FRP_FILES，请确认工作流已克隆最新版 frp"
+    exit 1
+fi
+cp "$GITHUB_WORKSPACE/patches/frpc.config2" "$FRP_FILES/frpc.config"
+chmod 0755 "$FRP_FILES/frpc.config"
+cat "$FRP_FILES/frpc.config"
 
 #修复uppnp文件数据
 rm -f $GITHUB_WORKSPACE/openwrt/package/feeds/packages/miniupnpd/files/upnpd.config
