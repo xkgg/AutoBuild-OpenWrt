@@ -62,31 +62,110 @@ jobs:
 
       - name: Update & Install feeds
         working-directory: ./openwrt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./scripts/feeds update -a
           # 加入 lan-wake 插件（网络唤醒）：直接放入 package/ 目录，构建系统原生扫描，无需依赖 feed 索引
           git clone --depth 1 https://github.com/adminchenyu/LAN-Wake.git package/lan-wake
           # 升级 Argon 主题到 jerrykuku 最新版 v3.2.3（自带 argon-config 兼容包与中文翻译）
           git clone --depth 1 --branch v3.2.3 https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
-          # 升级 frp 到最新版 0.72.1（TOML 配置 + 内置 Web 面板）并引入 Go 1.27 构建框架：
-          # master 的 lang/golang 已是 1.27，feed 锁定的还是 1.26；按原相对目录布局放入 package/frp，
-          # frp Makefile 的 ../../lang/golang include 与 golang1.27 的 ../golang-values.mk 均原生生效
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/immortalwrt/packages.git package/frp-src
-          git -C package/frp-src sparse-checkout set net/frp lang/golang
-          mkdir -p package/frp
-          mv package/frp-src/net/frp package/frp/net
-          mv package/frp-src/lang/golang package/frp/lang/golang
-          rm -rf package/frp-src
-          # 剪掉与 feed 重名的目录：golang 元包（feed 是 1.26）与 golang-bootstrap（feed 同为 1.24.13），
-          # frp 改为直接依赖 golang1.27/host，bootstrap 由 feed 提供
-          rm -rf package/frp/lang/golang/golang package/frp/lang/golang/golang-bootstrap
-          sed -i 's|PKG_BUILD_DEPENDS:=golang/host node/host|PKG_BUILD_DEPENDS:=golang1.27/host node/host|' package/frp/net/frp/Makefile
-          grep -q "PKG_BUILD_DEPENDS:=golang1.27/host" package/frp/net/frp/Makefile || { echo "::error ::frp Makefile 的 Go 版本依赖改写失败，请检查上游内容"; exit 1; }
-          grep -q "GO_DEFAULT_VERSION:=1.27" package/frp/lang/golang/golang-values.mk || { echo "::error ::master golang-values.mk 不是 1.27，请核对上游版本"; exit 1; }
-          [ -f package/frp/lang/golang/golang1.27/Makefile ] || { echo "::error ::未找到 golang1.27 构建包，请核对上游 lang/golang 结构"; exit 1; }
+          # Go 构建框架升级到 1.26（kenzok8 镜像），满足 frp 0.7x 的 go>=1.26 要求
+          rm -rf feeds/packages/lang/golang
+          git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
+
+          # frps/frpc 自动更新到 GitHub 最新 release 版（与 RAX3000M 相同写法），noweb 免除 node/npm 构建
+          FRP_MAKEFILE="feeds/packages/net/frp/Makefile"
+          if [ -f "$FRP_MAKEFILE" ]; then
+            AUTH_HEADER=()
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+              AUTH_HEADER=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+            fi
+            FRP_TAG=$(curl -fsSL "${AUTH_HEADER[@]}" "https://api.github.com/repos/fatedier/frp/releases/latest" 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("tag_name",""))' 2>/dev/null || true)
+            if [ -z "$FRP_TAG" ]; then
+              FRP_TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/fatedier/frp/releases/latest" 2>/dev/null | grep '/tag/' | awk -F'/tag/' '{print $NF}' || true)
+            fi
+            FRP_VER="${FRP_TAG#v}"
+            if [[ "$FRP_VER" =~ ^[0-9]+(\.[0-9]+)+([.-][0-9A-Za-z]+)*$ ]]; then
+              mkdir -p dl
+              FRP_TAR="dl/frp-${FRP_VER}.tar.gz"
+              if curl -fsSL --retry 3 --retry-delay 5 "https://codeload.github.com/fatedier/frp/tar.gz/v${FRP_VER}" -o "$FRP_TAR" && tar -tzf "$FRP_TAR" >/dev/null 2>&1; then
+                FRP_HASH=$(sha256sum "$FRP_TAR" | awk '{print $1}')
+                FRP_VER="$FRP_VER" FRP_HASH="$FRP_HASH" FRP_MAKEFILE="$FRP_MAKEFILE" python3 - <<'EOF'
+          import os, re
+          path = os.environ["FRP_MAKEFILE"]
+          ver = os.environ["FRP_VER"]
+          sha = os.environ["FRP_HASH"]
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          text = re.sub(r"^PKG_VERSION:=.*$", f"PKG_VERSION:={ver}", text, flags=re.M)
+          text = re.sub(r"^PKG_RELEASE:=.*$", "PKG_RELEASE:=1", text, flags=re.M)
+          text = re.sub(r"^PKG_HASH:=.*$", f"PKG_HASH:={sha}", text, flags=re.M)
+          if "GO_PKG_TAGS:=" not in text:
+              text = re.sub(
+                  r"^(GO_PKG_BUILD_PKG:=.*)$",
+                  r"\1\nGO_PKG_TAGS:=noweb\nGO_PKG_LDFLAGS:=-s -w\nGO_PKG_LDFLAGS_X:=github.com/fatedier/frp/pkg/util/version.version=$(PKG_VERSION)",
+                  text,
+                  flags=re.M,
+              )
+          old_conf = "\t$(INSTALL_DATA) $(PKG_BUILD_DIR)/conf/$(2)_full.ini $(1)/etc/frp/$(2).d/"
+          new_conf = (
+              "\tif [ -f \"$(PKG_BUILD_DIR)/conf/$(2)_full_example.toml\" ]; then \\\n"
+              "\t\t$(INSTALL_DATA) $(PKG_BUILD_DIR)/conf/$(2)_full_example.toml $(1)/etc/frp/$(2).d/; \\\n"
+              "\telif [ -f \"$(PKG_BUILD_DIR)/conf/$(2)_full.ini\" ]; then \\\n"
+              "\t\t$(INSTALL_DATA) $(PKG_BUILD_DIR)/conf/$(2)_full.ini $(1)/etc/frp/$(2).d/; \\\n"
+              "\tfi"
+          )
+          text = text.replace(old_conf, new_conf)
+          text = re.sub(
+              r"(define Package/\$\(1\)/conffiles\n/etc/config/\$\(1\)\n)(  endef)",
+              r"\1/etc/frp/$(1).d/\n\2",
+              text,
+          )
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          EOF
+                echo "::notice ::frps/frpc 已更新至最新版 v${FRP_VER} (sha256: ${FRP_HASH})"
+              else
+                echo "::warning ::下载 frp v${FRP_VER} 源码包失败，保留默认版本"
+                rm -f "$FRP_TAR"
+              fi
+            else
+              echo "::warning ::获取 frp 最新版本号失败，保留默认版本"
+            fi
+          fi
+
+          # 同步 openwrt/packages (master) 的 net/frp/files 及 openwrt/luci (master) 的 luci-app-frpc / luci-app-frps
+          rm -rf /tmp/frp-master-pkg /tmp/frp-master-luci
+          if git clone --depth=1 --filter=blob:none --sparse -b master https://github.com/openwrt/packages.git /tmp/frp-master-pkg \
+            && git -C /tmp/frp-master-pkg sparse-checkout set net/frp/files \
+            && [ -f /tmp/frp-master-pkg/net/frp/files/frpc.init ] \
+            && [ -f /tmp/frp-master-pkg/net/frp/files/frps.init ]; then
+            rm -rf feeds/packages/net/frp/files
+            cp -a /tmp/frp-master-pkg/net/frp/files feeds/packages/net/frp/files
+            echo "::notice ::已同步 openwrt/packages (master) net/frp/files (TOML init/config)"
+          else
+            echo "::error ::拉取 openwrt/packages (master) net/frp/files 失败"
+            exit 1
+          fi
+
+          if git clone --depth=1 --filter=blob:none --sparse -b master https://github.com/openwrt/luci.git /tmp/frp-master-luci \
+            && git -C /tmp/frp-master-luci sparse-checkout set applications/luci-app-frpc applications/luci-app-frps \
+            && [ -f /tmp/frp-master-luci/applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js ] \
+            && [ -f /tmp/frp-master-luci/applications/luci-app-frps/htdocs/luci-static/resources/view/frps.js ]; then
+            rm -rf feeds/luci/applications/luci-app-frpc feeds/luci/applications/luci-app-frps
+            cp -a /tmp/frp-master-luci/applications/luci-app-frpc feeds/luci/applications/luci-app-frpc
+            cp -a /tmp/frp-master-luci/applications/luci-app-frps feeds/luci/applications/luci-app-frps
+            echo "::notice ::已同步 openwrt/luci (master) luci-app-frpc / luci-app-frps"
+          else
+            echo "::error ::拉取 openwrt/luci (master) luci-app-frpc / luci-app-frps 失败"
+            exit 1
+          fi
+          rm -rf /tmp/frp-master-pkg /tmp/frp-master-luci
+
           ./scripts/feeds install -a
-          # 移除 feeds 中的旧版 argon (2.4.7) / frp (0.66.0)，避免与 package/ 下新版同名包冲突
-          rm -rf package/feeds/luci/luci-theme-argon package/feeds/luci/luci-app-argon-config package/feeds/packages/frp
+          # 移除 feeds 中的旧版 argon (2.4.7)，避免与 package/ 下新版同名包冲突
+          rm -rf package/feeds/luci/luci-theme-argon package/feeds/luci/luci-app-argon-config
 
       - name: Configuration Customization - Build_Redmi_AX6000
         env:
