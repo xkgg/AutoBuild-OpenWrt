@@ -153,8 +153,8 @@ else
 fi
 
 
-#更改frpc文件数据（frp 0.72.1 已移至 package/frp，由工作流稀疏克隆）
-FRP_FILES="$GITHUB_WORKSPACE/openwrt/package/frp/files"
+#更改frpc文件数据（frp 0.72.1 位于 package/frp/net/frp，由工作流稀疏克隆）
+FRP_FILES="$GITHUB_WORKSPACE/openwrt/package/frp/net/frp/files"
 if [ ! -d "$FRP_FILES" ]; then
     echo "::error ::未找到 $FRP_FILES，请确认工作流已克隆最新版 frp"
     exit 1

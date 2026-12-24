@@ -68,11 +68,22 @@ jobs:
           git clone --depth 1 https://github.com/adminchenyu/LAN-Wake.git package/lan-wake
           # 升级 Argon 主题到 jerrykuku 最新版 v3.2.3（自带 argon-config 兼容包与中文翻译）
           git clone --depth 1 --branch v3.2.3 https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
-          # 升级 frp 到最新版 0.72.1（TOML 配置 + 内置 Web 面板）：稀疏克隆 immortalwrt/packages master 的 net/frp
+          # 升级 frp 到最新版 0.72.1（TOML 配置 + 内置 Web 面板）并引入 Go 1.27 构建框架：
+          # master 的 lang/golang 已是 1.27，feed 锁定的还是 1.26；按原相对目录布局放入 package/frp，
+          # frp Makefile 的 ../../lang/golang include 与 golang1.27 的 ../golang-values.mk 均原生生效
           git clone --depth 1 --filter=blob:none --sparse https://github.com/immortalwrt/packages.git package/frp-src
-          git -C package/frp-src sparse-checkout set net/frp
-          mv package/frp-src/net/frp package/frp
+          git -C package/frp-src sparse-checkout set net/frp lang/golang
+          mkdir -p package/frp
+          mv package/frp-src/net/frp package/frp/net
+          mv package/frp-src/lang/golang package/frp/lang/golang
           rm -rf package/frp-src
+          # 剪掉与 feed 重名的目录：golang 元包（feed 是 1.26）与 golang-bootstrap（feed 同为 1.24.13），
+          # frp 改为直接依赖 golang1.27/host，bootstrap 由 feed 提供
+          rm -rf package/frp/lang/golang/golang package/frp/lang/golang/golang-bootstrap
+          sed -i 's|PKG_BUILD_DEPENDS:=golang/host node/host|PKG_BUILD_DEPENDS:=golang1.27/host node/host|' package/frp/net/frp/Makefile
+          grep -q "PKG_BUILD_DEPENDS:=golang1.27/host" package/frp/net/frp/Makefile || { echo "::error ::frp Makefile 的 Go 版本依赖改写失败，请检查上游内容"; exit 1; }
+          grep -q "GO_DEFAULT_VERSION:=1.27" package/frp/lang/golang/golang-values.mk || { echo "::error ::master golang-values.mk 不是 1.27，请核对上游版本"; exit 1; }
+          [ -f package/frp/lang/golang/golang1.27/Makefile ] || { echo "::error ::未找到 golang1.27 构建包，请核对上游 lang/golang 结构"; exit 1; }
           ./scripts/feeds install -a
           # 移除 feeds 中的旧版 argon (2.4.7) / frp (0.66.0)，避免与 package/ 下新版同名包冲突
           rm -rf package/feeds/luci/luci-theme-argon package/feeds/luci/luci-app-argon-config package/feeds/packages/frp
