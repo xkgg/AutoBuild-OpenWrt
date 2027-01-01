@@ -329,7 +329,7 @@ jobs:
               ("💻 TTYD 网页终端", ["luci-app-ttyd", "ttyd"]),
               ("📡 UPnP 端口映射", ["luci-app-upnp", "miniupnpd-nftables", "miniupnpd"]),
               ("🗂️ Alist 网盘服务", ["luci-app-alist", "alist"]),
-              ("⚡ 网络唤醒 (WOL)", ["luci-app-wol", "etherwake"]),
+              ("⚡ LAN-Wake 网络唤醒", ["luci-app-lan-wake", "etherwake"]),
               ("🎨 Argon 主题与设置", ["luci-theme-argon", "luci-app-argon-config"]),
           ]
 
